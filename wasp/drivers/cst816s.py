@@ -30,11 +30,25 @@ class CST816S:
         self._reset()
         self.tp_int.irq(trigger=Pin.IRQ_FALLING, handler=self.get_touch_data)
 
+    def _configure(self):
+        """Write gesture-enable registers after every reset.
+
+        Register 0xEC (MotionMask):
+          bit 0 = EnDClick  — enable double-tap detection
+        Long-tap (gesture 0x0C) is reported automatically by the chip;
+        no extra register is needed for it.
+        """
+        try:
+            self.i2c.writeto_mem(21, 0xEC, b'\x01')
+        except OSError:
+            pass
+
     def _reset(self):
         self.tp_rst.off()
         time.sleep_ms(5)
         self.tp_rst.on()
         time.sleep_ms(50)
+        self._configure()
 
     def version(self):
         self.wake()
